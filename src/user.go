@@ -6,7 +6,7 @@ type User struct {
 	Msg  chan string
 }
 
-func newUser(id, name string) *User {
+func NewUser(id, name string) *User {
 	return &User{
 		ID:   id,
 		Name: name,
@@ -14,31 +14,35 @@ func newUser(id, name string) *User {
 	}
 }
 
-var users = make(map[string]*User)
+type UserStorge (map[string]*User)
 
-func AddUser(id string) *User {
-	if _, exists := users[id]; exists {
+func NewUserStorge() *UserStorge {
+	u := make(UserStorge)
+	return &u
+}
+
+func (u *UserStorge) AddUser(user *User) *User {
+	if _, exists := (*u)[user.ID]; exists {
 		return nil // User already exists
 	}
 
-	user := newUser(id, id)
-	users[id] = user
+	(*u)[user.ID] = user
 	return user
 }
 
-func GetUser(id string) *User {
-	if user, exists := users[id]; exists {
+func (u *UserStorge) GetUser(id string) *User {
+	if user, exists := (*u)[id]; exists {
 		return user
 	}
 
 	return nil // User not found
 }
 
-func RemoveUser(id string) {
-	close(users[id].Msg) // Close the message channel for the user
-	delete(users, id)
+func (u *UserStorge) RemoveUser(id string) {
+	close((*u)[id].Msg) // Close the message channel for the user
+	delete((*u), id)
 }
 
-func Users() map[string]*User {
-	return users
+func (u *UserStorge) Users() UserStorge {
+	return *u
 }
