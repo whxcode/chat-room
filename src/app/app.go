@@ -1,3 +1,4 @@
+// Package app 统一协协调数据竞争
 package app
 
 import (
@@ -14,7 +15,7 @@ type ExitPlayload struct {
 }
 
 type App struct {
-	users *src.UserStorge
+	users *src.UserStorage
 
 	message          chan model.MessgPlayload
 	quits            chan ExitPlayload
@@ -23,7 +24,7 @@ type App struct {
 
 func NewApp() *App {
 	return &App{
-		users:            src.NewUserStorge(),
+		users:            src.NewUserStorage(),
 		message:          make(chan model.MessgPlayload, 100),
 		quits:            make(chan ExitPlayload, 100),
 		registerUserChan: make(chan *src.User, 100),
@@ -93,8 +94,8 @@ func (a *App) PushMsg(user *src.User, msg string) {
 	a.message <- model.NewMessgPlayload(user.ID, user.Name, msg)
 }
 
-func (a *App) Exit(user *src.User) {
+func (a *App) Exit(user *src.User, msg string) {
 	a.quits <- ExitPlayload{UserID: user.ID} // Signal that the user has exited
 
-	a.PushMsg(user, "退出了聊天室")
+	a.PushMsg(user, msg)
 }

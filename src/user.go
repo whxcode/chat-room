@@ -14,14 +14,14 @@ func NewUser(id, name string) *User {
 	}
 }
 
-type UserStorge (map[string]*User)
+type UserStorage (map[string]*User)
 
-func NewUserStorge() *UserStorge {
-	u := make(UserStorge)
+func NewUserStorage() *UserStorage {
+	u := make(UserStorage)
 	return &u
 }
 
-func (u *UserStorge) AddUser(user *User) *User {
+func (u *UserStorage) AddUser(user *User) *User {
 	if _, exists := (*u)[user.ID]; exists {
 		return nil // User already exists
 	}
@@ -30,7 +30,7 @@ func (u *UserStorge) AddUser(user *User) *User {
 	return user
 }
 
-func (u *UserStorge) GetUser(id string) *User {
+func (u *UserStorage) GetUser(id string) *User {
 	if user, exists := (*u)[id]; exists {
 		return user
 	}
@@ -38,11 +38,15 @@ func (u *UserStorge) GetUser(id string) *User {
 	return nil // User not found
 }
 
-func (u *UserStorge) RemoveUser(id string) {
+func (u *UserStorage) RemoveUser(id string) {
+	if _, exists := (*u)[id]; !exists {
+		return // User does not exist
+	}
+
 	close((*u)[id].Msg) // Close the message channel for the user
 	delete((*u), id)
 }
 
-func (u *UserStorge) Users() UserStorge {
+func (u *UserStorage) Users() UserStorage {
 	return *u
 }

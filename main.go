@@ -42,14 +42,18 @@ func handleConnection(router *app.App, conn net.Conn) {
 	defer conn.Close()
 
 	router.PushUser(user)
+	timeout := time.NewTimer(10 * time.Second) // Wait for the broadcast goroutine to start
+	defer timeout.Stop()
 
 	for {
 		select {
 		case line, ok := <-reader:
 			if !ok {
-				router.Exit(user)
+				router.Exit(user, "主动退出了聊天室")
 				return
 			}
+
+			timeout.Reset(10 * time.Second) // Reset the timeout for each iteration
 
 			// command 一般都是作用自己的业务;不用广播出去
 
@@ -67,6 +71,9 @@ func handleConnection(router *app.App, conn net.Conn) {
 			}
 
 			writer.Flush()
+		case <-timeout.C:
+			router.Exit(user, "超时退出了聊天室")
+			return
 		}
 	}
 }
