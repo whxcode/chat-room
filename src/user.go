@@ -1,16 +1,23 @@
 package src
 
+import "context"
+
 type User struct {
-	ID   string
-	Name string
-	Msg  chan string
+	Ctx    context.Context
+	cancel context.CancelFunc
+	ID     string
+	Name   string
+	Msg    chan string
 }
 
 func NewUser(id, name string) *User {
+	ctx, cancel := context.WithCancel(context.Background())
 	return &User{
-		ID:   id,
-		Name: name,
-		Msg:  make(chan string),
+		Ctx:    ctx,
+		cancel: cancel,
+		ID:     id,
+		Name:   name,
+		Msg:    make(chan string),
 	}
 }
 
@@ -43,6 +50,7 @@ func (u *UserStorage) RemoveUser(id string) {
 		return // User does not exist
 	}
 
+	(*u)[id].cancel()
 	close((*u)[id].Msg) // Close the message channel for the user
 	delete((*u), id)
 }

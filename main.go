@@ -53,11 +53,26 @@ func handleConnection(router *app.App, conn net.Conn) {
 				return
 			}
 
+			// 应该是先暂停
 			timeout.Reset(10 * time.Second) // Reset the timeout for each iteration
 
-			// command 一般都是作用自己的业务;不用广播出去
+			go func() {
+				for {
+					// user.Ctx.
 
-			router.PushMsg(user, line)
+					time.Sleep(1 * time.Second)
+					fmt.Println("模拟处理用户请求....:", line)
+				}
+			}()
+
+			if !timeout.Stop() {
+				select {
+				case <-timeout.C:
+				default:
+				}
+			}
+
+			// router.PushMsg(user, line)
 
 		case msg, ok := <-user.Msg:
 			if !ok {
@@ -68,10 +83,14 @@ func handleConnection(router *app.App, conn net.Conn) {
 			_, err := writer.WriteString(msg)                      // Write message to the connection
 			if err != nil {
 				fmt.Println("Error writing to connection:", err)
+				router.Exit(user, "写入消息失败，退出聊天室")
+				return
 			}
 
 			writer.Flush()
+		// 写入之后继续记时
 		case <-timeout.C:
+			fmt.Println("超时退出了")
 			router.Exit(user, "超时退出了聊天室")
 			return
 		}
