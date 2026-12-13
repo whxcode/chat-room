@@ -1,6 +1,8 @@
-package src
+package model
 
-import "context"
+import (
+	"context"
+)
 
 type User struct {
 	Ctx    context.Context
@@ -19,6 +21,10 @@ func NewUser(id, name string) *User {
 		Name:   name,
 		Msg:    make(chan string),
 	}
+}
+
+func (u *User) Send(msg MessgPlayload) {
+	u.Msg <- "[" + msg.UserName + "]: " + msg.Msg + "\n"
 }
 
 type UserStorage (map[string]*User)

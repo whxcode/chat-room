@@ -2,10 +2,9 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 
-	"chat-room/src"
-	"chat-room/src/handler/register"
 	"chat-room/src/model"
 )
 
@@ -14,16 +13,16 @@ type ExitPlayload struct {
 }
 
 type App struct {
-	users            *src.UserStorage
+	users            *model.UserStorage
 	message          chan model.MessgPlayload
-	registerUserChan chan *src.User
+	RegisterUserChan chan *model.User
 }
 
 func NewApp() *App {
 	return &App{
-		users:            src.NewUserStorage(),
+		users:            model.NewUserStorage(),
 		message:          make(chan model.MessgPlayload, 100),
-		registerUserChan: make(chan *src.User, 100),
+		RegisterUserChan: make(chan *model.User, 100),
 	}
 }
 
@@ -31,7 +30,9 @@ func (a *App) Run() {
 	for msg := range a.message {
 		switch msg.Type {
 		case model.UserJoin:
-			a.users.AddUser(src.NewUser(msg.UserID, msg.UserName))
+			user := model.NewUser(msg.UserID, msg.UserName)
+			a.users.AddUser(user)
+			a.RegisterUserChan <- user
 		case model.UserLeave:
 			a.users.RemoveUser(msg.UserID)
 		case model.UserMessage:
@@ -39,30 +40,30 @@ func (a *App) Run() {
 				if msg.UserID == user.ID {
 					continue
 				}
+				user.Send(msg)
 			}
-
 		}
 	}
 }
 
-func (a *App) PushUser(user *src.User) {
-	a.registerUserChan <- user
-	a.PushMsg(user, "加入了聊天室")
+func (a *App) PushUser(userID string, msg string) {
+	a.message <- model.NewUserJonMessage(userID, userID, "")
+	a.message <- model.NewUserMessage(userID, userID, msg)
 }
 
-func (a *App) PushMsg(user *src.User, msg string) {
+func (a *App) PushMsg(user *model.User, msg string) {
 	if strings.HasPrefix(msg, "/") {
-		command := register.Execute(msg)
-		msg := command.Excute()
-		a.message <- model.NewUserMessage(user.ID, user.Name, msg)
+		fmt.Println("用户自身的请求；转发给用户处理")
+		// command := register.Execute(msg)
+		// msg := command.Excute()
+		// a.message <- model.NewUserMessage(user.ID, user.Name, msg)
 		return
 	}
 
 	a.message <- model.NewUserMessage(user.ID, user.Name, msg)
 }
 
-func (a *App) Exit(user *src.User, msg string) {
+func (a *App) Exit(user *model.User, msg string) {
 	a.message <- model.NewUserLeaveMessage(user.ID, user.Name, msg)
-
-	a.PushMsg(user, msg)
+	a.message <- model.NewUserMessage(user.ID, user.Name, msg)
 }
