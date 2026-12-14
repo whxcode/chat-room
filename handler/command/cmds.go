@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	imp "chat-room/src/interface"
+	imp "chat-room/interface"
 )
 
 type WhoReply struct {

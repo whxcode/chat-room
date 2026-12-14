@@ -2,13 +2,13 @@ package main
 
 import (
 	"bufio"
-	"fmt"
 	"log"
 	"net"
 	"strings"
 	"time"
 
 	router "chat-room/router"
+	"chat-room/server"
 )
 
 func reader(conn net.Conn) <-chan string {
@@ -107,18 +107,21 @@ func AcceptConnections(listener net.Listener) <-chan net.Conn {
 }
 
 func main() {
-	listener, err := net.Listen("tcp", ":8080")
-	if err != nil {
-		fmt.Println("Error starting server:", err)
-	}
+	server.NewServer(":8080", nil)
+	/*
+		listener, err := net.Listen("tcp", ":8080")
+		if err != nil {
+			fmt.Println("Error starting server:", err)
+		}
 
-	router := router.NewRouter()
-	defer listener.Close()
-	go router.Run()
+		router := router.NewRouter()
+		defer listener.Close()
+		go router.Run()
 
-	conns := AcceptConnections(listener)
+		conns := AcceptConnections(listener)
 
-	for conn := range conns {
-		go handleConnection(router, conn)
-	}
+		for conn := range conns {
+			go handleConnection(router, conn)
+		}
+	*/
 }
