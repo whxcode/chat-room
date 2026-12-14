@@ -31,7 +31,7 @@ func (s *Server) accept() <-chan net.Conn {
 	return result
 }
 
-func NewServer(addr string, handler imp.Handler) {
+func NewServer(addr string, r *router.Router, handler imp.Handler) {
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		panic(err)
@@ -41,7 +41,7 @@ func NewServer(addr string, handler imp.Handler) {
 
 	s := &Server{
 		listener: listener,
-		router:   router.NewRouter(),
+		router:   r,
 	}
 
 	go s.router.Run()
