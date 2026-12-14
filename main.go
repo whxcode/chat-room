@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"chat-room/src/app"
+	router "chat-room/router"
 )
 
 func reader(conn net.Conn) <-chan string {
@@ -32,7 +32,9 @@ func reader(conn net.Conn) <-chan string {
 	return receiverChain
 }
 
-func handleConnection(router *app.App, conn net.Conn) {
+var timeout_duration = time.Second * 4 // Set a timeout for the connectionout_exit
+
+func handleConnection(router *router.Router, conn net.Conn) {
 	reader := reader(conn)
 	writer := bufio.NewWriter(conn)
 	addr := conn.RemoteAddr().String()
@@ -41,7 +43,7 @@ func handleConnection(router *app.App, conn net.Conn) {
 
 	router.PushUser(id, "加入了聊天室\n")
 	user := <-router.RegisterUserChan
-	timeout := time.NewTimer(time.Minute) // Wait for the broadcast goroutine to start
+	timeout := time.NewTimer(timeout_duration) // Wait for the broadcast goroutine to start
 	defer timeout.Stop()
 	defer router.Exit(user, "离开了聊天室\n")
 	defer log.Printf("User %s disconnected", user.ID)
@@ -78,8 +80,9 @@ func handleConnection(router *app.App, conn net.Conn) {
 			writer.Flush()
 			// 写入之后继续记时
 			// 响应完毕之后在重新计时
-			timeout.Reset(time.Minute) // Reset the timeout for each iteration
+			timeout.Reset(timeout_duration) // Reset the timeout for each iteration
 		case <-timeout.C:
+			conn.Write([]byte("你已超时，退出聊天室\n"))
 			return
 		}
 	}
@@ -109,7 +112,7 @@ func main() {
 		fmt.Println("Error starting server:", err)
 	}
 
-	router := app.NewApp()
+	router := router.NewRouter()
 	defer listener.Close()
 	go router.Run()
 

@@ -1,32 +1,32 @@
 // Package app 统一协协调数据竞争
-package app
+package router
 
 import (
 	"fmt"
 	"strings"
 
-	"chat-room/src/model"
+	"chat-room/model"
 )
 
 type ExitPlayload struct {
 	UserID string
 }
 
-type App struct {
+type Router struct {
 	users            *model.UserStorage
 	message          chan model.MessgPlayload
 	RegisterUserChan chan *model.User
 }
 
-func NewApp() *App {
-	return &App{
+func NewRouter() *Router {
+	return &Router{
 		users:            model.NewUserStorage(),
 		message:          make(chan model.MessgPlayload, 100),
 		RegisterUserChan: make(chan *model.User, 100),
 	}
 }
 
-func (a *App) Run() {
+func (a *Router) Run() {
 	for msg := range a.message {
 		switch msg.Type {
 		case model.UserJoin:
@@ -46,12 +46,12 @@ func (a *App) Run() {
 	}
 }
 
-func (a *App) PushUser(userID string, msg string) {
+func (a *Router) PushUser(userID string, msg string) {
 	a.message <- model.NewUserJonMessage(userID, userID, "")
 	a.message <- model.NewUserMessage(userID, userID, msg)
 }
 
-func (a *App) PushMsg(user *model.User, msg string) {
+func (a *Router) PushMsg(user *model.User, msg string) {
 	if strings.HasPrefix(msg, "/") {
 		fmt.Println("用户自身的请求；转发给用户处理")
 		// command := register.Execute(msg)
@@ -63,7 +63,7 @@ func (a *App) PushMsg(user *model.User, msg string) {
 	a.message <- model.NewUserMessage(user.ID, user.Name, msg)
 }
 
-func (a *App) Exit(user *model.User, msg string) {
+func (a *Router) Exit(user *model.User, msg string) {
 	a.message <- model.NewUserLeaveMessage(user.ID, user.Name, msg)
 	a.message <- model.NewUserMessage(user.ID, user.Name, msg)
 }
